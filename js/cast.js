@@ -1,0 +1,13 @@
+// Besetzung: Name, Farbe des Namensschilds, Stimmhöhe, Aussehen.
+export const CAST = {
+  merle: { name: 'Merle', color: '#c8375d', pitch: 1.3, look: { hair: '#e6ba60', hairLight: '#ffe5a2', brow: '#b28a45', style: 'zopf', eyes: '#3f86b8', top: '#2f6f73', skin: '#f6d0b2', height: 1.64 } },
+  lemar: { name: 'Lemar', color: '#2f7f8c', pitch: .85, look: { hair: '#261812', hairLight: '#5d3a27', style: 'locken', male: true, eyes: '#6b4122', skin: '#c08d62', top: '#c9682f', sweater: true, collar: '#f2e7d2', legs: '#39465e', shoes: 'sneaker', boots: '#eee6d8', height: 1.76 } },
+  jule: { name: 'Jule', color: '#d2691e', pitch: 1.45, look: { hair: '#c24d22', hairLight: '#ee8a4a', style: 'zwei', part: 0, freckles: true, eyes: '#4a8a5c', skin: '#f8d3b8', top: '#e0a52d', sweater: true, legs: '#56688c', shoes: 'sneaker', boots: '#3f8a6b', tie2: '#2f7f8c', height: 1.6 } },
+  vicky: { name: 'Vicky', color: '#5b4b9a', pitch: 1.15, look: { hair: '#2b1a18', style: 'dutt', part: -.35, eyes: '#6f8fae', skin: '#f1cbb0', top: '#1b1f3a', lapel: '#30365c', pearls: true, height: 1.71 } },
+  adler: { name: 'Frau Dr. Adler', color: '#54495c', pitch: .95, look: { hair: '#8c8a90', hairLight: '#c9c7cc', style: 'dutt', part: 0, high: true, eyes: '#5f7385', skin: '#efcbb2', top: '#5a2d46', legs: '#2c2730', glasses: true, button: '#cfc6d6', boots: '#1f1a20', pearls: true, height: 1.72 } },
+  fiete: { name: 'Fiete', color: '#6b5a2e', pitch: .6, look: { hair: '#cfcac2', style: 'kurz', male: true, beard: '#ded9d0', cap: '#27324a', eyes: '#5f86a6', skin: '#e2ab88', top: '#4b6b4a', sweater: true, legs: '#4a3d33', boots: '#4d5a34', height: 1.72 } },
+  quast: { name: 'Herr Quast', color: '#8a5a38', pitch: .8, look: { hair: '#7a6248', hairLight: '#a98c68', style: 'locken', male: true, glasses: true, eyes: '#6a7a4a', top: '#8a7348', sweater: true, scarf: '#b23a48', legs: '#4c4640', shoes: 'schnuerschuh', boots: '#5a3a26', sole: '#2a1c14', height: 1.8 } },
+  berger: { name: 'Lemars Vater', color: '#3c4a5e', pitch: .7, look: { hair: '#2a2220', style: 'kurz', male: true, stubble: .16, eyes: '#5a3821', skin: '#c08a60', top: '#39424f', legs: '#39424f', tie: '#7a2f3e', button: '#20252e', shoes: 'schnuerschuh', boots: '#241a16', sole: '#120d0b', height: 1.82 } },
+  runa: { name: 'Runa', color: '#3b7f9a', pitch: 1.05, look: { hair: '#cdb68a', hairLight: '#efe0bd', style: 'offen', part: .2, eyes: '#5f93ad', top: '#6f8fa3', sweater: true, yoke: ['#f3ece0', '#3e5668'], legs: '#4d4a55', height: 1.7 } },
+  solfaxi: { name: 'Sólfaxi', color: '#b9842f', pitch: .5 }, momo: { name: 'Momo', color: '#6b6d72', pitch: 2 }, milo: { name: 'Milo', color: '#1d1b20', pitch: 1.8 },
+};

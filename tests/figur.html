@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Figurenstudio</title><style>body{margin:0;background:#8fa3a8}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js" } }</script><canvas id="c"></canvas>
+<script type="module">
+// Figurenstudio: zeichnet viele Aufnahmen einer Figur in ein Raster, im Licht des Spiels. Bedienung: tests/figur.mjs
+import * as THREE from 'three';
+const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.02; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.autoClear = false;
+// bild: { spalten, breite, hoehe, namen: ['merle'], modul: '../js/…js', fn: 'makeX', args: [..], bilder: [{ animate: [speed, …weitere Argumente], t: Sekunden, yaw: Grad, nah: 'kopf'|'ganz'|[x,y,z,abstand], setze: {mood:'froh'}, ruf: [['helm',true]], text }] }
+window.zeig = async b => {
+  const F = await import('../js/figuren.js'); if (b.namen) await F.laden(b.namen); const M = await import(b.modul), n = b.bilder.length, sp = b.spalten || Math.ceil(Math.sqrt(n)), W = b.breite || 320, H = b.hoehe || 420, ze = Math.ceil(n / sp);
+  R.setPixelRatio(1); R.setSize(sp * W, ze * H); R.setScissorTest(true); const info = [];
+  for (let i = 0; i < n; i++) {
+    const s = b.bilder[i], S = new THREE.Scene(); S.background = new THREE.Color('#a9bcc0'); S.add(new THREE.HemisphereLight('#cfe6ff', '#6f8a4a', 1.1));
+    const L = new THREE.DirectionalLight('#fff', 3); L.position.set(4, 7, 6); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); const k = L.shadow.camera; k.left = k.bottom = -3; k.right = k.top = 3; k.far = 30; L.shadow.normalBias = .02; S.add(L);
+    const g = new THREE.Mesh(new THREE.CircleGeometry(6, 40), new THREE.MeshStandardMaterial({ color: '#7f9a62' })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; S.add(g);
+    const m = M[s.fn || b.fn](...(s.args || b.args || [])); S.add(m.root); for (const [f, ...a] of s.ruf || []) m[f](...a); Object.assign(m, s.setze || {});
+    const [v = 0, ...rest] = s.animate || [], T = s.t ?? 1.2; for (let t = 0; t < T; t += 1 / 60) m.animate(1 / 60, v, ...rest); S.updateMatrixWorld(true);
+    const bx = new THREE.Box3(); m.root.traverse(o => { if (o.isMesh && o.visible) { if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingBox(); } bx.union(new THREE.Box3().setFromObject(o)); } });
+    const c = bx.getCenter(new THREE.Vector3()), d = bx.getSize(new THREE.Vector3()); let ziel = c, ab = Math.max(d.y * 1.15, Math.max(d.x, d.z) * 1.15 * H / W);
+    if (s.nah === 'kopf') { const kopf = m.head || m.root; ziel = kopf.getWorldPosition(new THREE.Vector3()); ziel.y += d.y * .05; ab = d.y * .3; } else if (Array.isArray(s.nah)) { ziel = new THREE.Vector3(...s.nah.slice(0, 3)); ab = s.nah[3]; }
+    const cam = new THREE.PerspectiveCamera(28, W / H, .05, 60), w = (s.yaw || 0) * Math.PI / 180, D = ab / 2 / Math.tan(14 * Math.PI / 180); cam.position.set(ziel.x + Math.sin(w) * D, ziel.y + D * (s.hoch ?? .1), ziel.z + Math.cos(w) * D); cam.lookAt(ziel);
+    const x = i % sp * W, y = (ze - 1 - (i / sp | 0)) * H; R.setViewport(x, y, W, H); R.setScissor(x, y, W, H); R.clear(); R.info.reset(); R.render(S, cam); info.push({ i, dreiecke: R.info.render.triangles, aufrufe: R.info.render.calls, mass: d.toArray().map(q => +q.toFixed(2)) });
+  }
+  return info;
+};
+window.bereit = true;
+</script>

@@ -1,0 +1,7 @@
+// Bilder aus laufenden Minispielen, vom Bot gespielt: node tests/minibilder.mjs <Ordner außerhalb> [hoch|quer|laptop] [name,name]
+import { open } from './lib.mjs'; import { install, SPIELE } from './bot.mjs';
+const [, , out, art = 'hoch', only] = process.argv, g = await open(art === 'quer' ? { w: 844, h: 390 } : art === 'laptop' ? { w: 1280, h: 720, touch: false } : {}); await install(g.page);
+const AT = { aufnahme: [1, 5, 9.5, 13], training: [26], turnier: [8, 22, 30], toelt: [1, 9, 22], rennen: [1, 12, 30, 48], ruhe: [2, 4.5], suche: [1, 4], tanz: [2, 5.4], pflege: [1, 7] };
+for (const n of only ? only.split(',') : Object.keys(AT)) { await g.page.evaluate(([name, o]) => { if (name === 'tanz') { G.S.place('lemar', [1, 9, 0]); G.teleport(0, 10, 0); } if (name === 'ruhe') { G.horse.pos.set(27, 0, -5); G.horse.yaw = 0; G.teleport(24, -5, 1.5); } return B.start(name, o); }, SPIELE[n]); let t = 0, k = 0; for (const a of AT[n]) { await g.page.evaluate(async s => { await B.run(s); G.renderer.render(G.scene, G.camera); G.paused = false; const d = G.step; G.step = () => {}; await B.nap(120); G.step = d; G.paused = true; }, a - t); t = a; await g.page.screenshot({ path: `${out}/${art}_${n}_${++k}.png` }); }
+  await g.page.evaluate(async () => { for (let k = 0; k < 4 && G.mini; k++) { G.mini.finish({ ok: false }); await B.nap(20); } document.querySelectorAll('.dlg,.big').forEach(e => e.remove()); G.ui.keyHandler = null; B.stop(); }); }
+console.log(g.errors.length ? 'FEHLER\n' + [...new Set(g.errors)].join('\n') : 'BILDER OK'); await g.close();

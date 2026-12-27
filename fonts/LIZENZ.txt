@@ -1,0 +1,9 @@
+Goudy Bookletter 1911 von Barry Schwartz (crudfactory), nach Frederic Goudys Kennerley Oldstyle.
+Quelle: https://github.com/theleagueof/goudy-bookletter-1911 (GoudyBookletter1911.otf)
+
+Lizenztext aus der Schriftdatei selbst (gemeinfrei, ohne Bedingungen):
+"This font has been released into the public domain by its author, Barry Schwartz. This applies worldwide.
+In some countries this may not be legally possible; if so: Barry Schwartz grants anyone the right to use this
+work for any purpose, without any conditions, unless such conditions are required by law."
+
+Geändert: auf lateinische Zeichen gekürzt, Auslassungspunkte (U+2026) aus drei Punkten ergänzt, als woff2 gespeichert.

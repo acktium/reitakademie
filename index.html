@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2a2340">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Gut Sternentau: ein Reitinternat, ein sturer Isländer, zwei geschmuggelte Katzen und ein Geheimnis.">
+<title>Gut Sternentau</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Sternentau">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/goudy-bookletter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view" aria-label="Spielwelt" style="opacity:0;transition:opacity .9s"></canvas>
+<div id="touch"></div>
+<div id="ui"></div>
+<div id="fade" class="on"></div>
+<p id="laden" role="status">Sólfaxi wird gesattelt …</p>
+<noscript>Dieses Spiel braucht JavaScript.</noscript>
+<script>
+// Kein stiller schwarzer Bildschirm: Startet das Spiel nicht, steht da, warum, und eine Taste lädt neu.
+(function () {
+  var da = false;
+  function zeig(grund) {
+    if (da || (window.G && window.G.ready)) return; da = true; console.error(grund);
+    var neu = window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'), p = document.createElement('p'), b = document.createElement('button'), l = document.getElementById('laden');
+    p.className = 'fatal'; p.setAttribute('role', 'alert');
+    p.textContent = /WebGL/i.test(grund) ? 'Dieses Gerät kann gerade kein 3D anzeigen. Schließ andere Fenster und lade neu, oder nimm ein anderes Gerät.' : neu ? 'Das Spiel konnte nicht starten. Ist das Internet da? Dein Spielstand ist sicher.' : 'Dieser Browser ist leider zu alt für das Spiel. Bitte aktualisiere ihn oder nimm ein neueres Gerät.';
+    b.textContent = 'Neu laden'; b.className = 'btn'; b.onclick = function () { location.reload(); }; p.appendChild(b); if (l) l.style.display = 'none'; document.body.appendChild(p);
+    var t = setInterval(function () { if (window.G && window.G.ready) { clearInterval(t); p.remove(); } }, 500); // Fehlalarm, etwa durch eine Browser-Erweiterung
+  }
+  // capture: Auch eine fehlende Skriptdatei meldet sich so. Bilder, Schrift und Stil dürfen fehlen.
+  window.addEventListener('error', function (e) { var t = e.target; if (t && t !== window && t.tagName !== 'SCRIPT') return; zeig(e.message || (t && t.src)); }, true);
+  window.addEventListener('unhandledrejection', function (e) { zeig(e.reason && e.reason.message || 'Laden'); });
+})();
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
