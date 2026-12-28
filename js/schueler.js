@@ -59,10 +59,10 @@ async function bewegungen() {
     for (const { name, takt, n, zeilen } of K.liste) { const b = n * 12, N = b * zeilen, d = new Float32Array(N); let k = 0; for (let j = 0; j < b; j++) { let w = 0; const f = 1 / (j % 4 === 3 ? ORT : DREH); for (let i = j; i < N; i += b) { const z = roh[o + k] | roh[o + N + k] << 8; k++; w = (w + (z >>> 1 ^ -(z & 1))) << 16 >> 16; d[i] = w * f; } } o += N * 2; aus[name] = { bild: alsBild(d, n, zeilen), takt }; await warte(); } return aus;
   } catch (e) { console.warn('Schüler: Bewegungen werden vorgespielt', e?.message || e); return null; }
 }
-const alsBild = (d, n, zeilen) => { const t = new THREE.DataTexture(d, n * 3, zeilen, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
+export const alsBild = (d, n, zeilen) => { const t = new THREE.DataTexture(d, n * 3, zeilen, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
 
 // --- Netz und Farbmaske: Rot = Haar, Grün = Oberteil, Blau = Hose, Alpha = Haut
-function huelle(netz) {
+export function huelle(netz) {
   const g = netz.geometry, a = g.attributes, n = a.position.count, o = new THREE.InstancedBufferGeometry(), ge = new Float32Array(n * 4), w = new THREE.Vector4(); for (let i = 0; i < n; i++) { w.fromBufferAttribute(a.skinWeight, i); const l = [w.x, w.y, w.z, w.w], s = l[0] + l[1] + l[2] + l[3] || 1; for (let j = 0; j < 4; j++) ge[i * 4 + j] = l[j] / s; }
   o.setAttribute('position', a.position); o.setAttribute('normal', a.normal); o.setAttribute('uv', a.uv); o.setAttribute('aKn', new THREE.BufferAttribute(new Uint8Array(a.skinIndex.array), 4)); o.setAttribute('aGe', new THREE.BufferAttribute(ge, 4)); o.setIndex(g.index); o.boundingSphere = new THREE.Sphere(V(), 1e4); return o;
 }
@@ -76,7 +76,7 @@ function macheMaske(netz, kopfAb, gesicht, ab) { // kopfAb: Höhe des Kinns; ges
 }
 
 // --- Zeichnen
-const KOPF_V = `uniform highp sampler2D uBild; attribute vec4 aKn, aGe, aLauf; varying float vSicht;
+export const KOPF_V = `uniform highp sampler2D uBild; attribute vec4 aKn, aGe, aLauf; varying float vSicht;
 mat4 kn(float i, float z) { ivec2 p = ivec2(int(i + .5) * 3, int(z + .5)); vec4 a = texelFetch(uBild, p, 0), b = texelFetch(uBild, p + ivec2(1, 0), 0), c = texelFetch(uBild, p + ivec2(2, 0), 0); return mat4(a.x, b.x, c.x, 0., a.y, b.y, c.y, 0., a.z, b.z, c.z, 0., a.w, b.w, c.w, 1.); }
 mat4 koerper() { mat4 m = aGe.x * (kn(aKn.x, aLauf.x) * (1. - aLauf.z) + kn(aKn.x, aLauf.y) * aLauf.z); if (aGe.y > .01) m += aGe.y * (kn(aKn.y, aLauf.x) * (1. - aLauf.z) + kn(aKn.y, aLauf.y) * aLauf.z); if (aGe.z > .01) m += aGe.z * (kn(aKn.z, aLauf.x) * (1. - aLauf.z) + kn(aKn.z, aLauf.y) * aLauf.z); if (aGe.w > .01) m += aGe.w * (kn(aKn.w, aLauf.x) * (1. - aLauf.z) + kn(aKn.w, aLauf.y) * aLauf.z); return m; }
 `, MAX = 72;
@@ -90,7 +90,7 @@ function stoff(quelle, maske, bild) {
 vec4 kF = texture2D(uMaske, vMapUv); vec3 k0 = diffuseColor.rgb, k1 = k0 * mix(vec3(1.), vHaut, kF.a); if (vHaar.x >= 0.) k1 = mix(k1, faerbe(k0, vHaar, uHell.x), kF.r); k1 = mix(k1, faerbe(k0, vOben, uHell.y), kF.g); diffuseColor.rgb = mix(k1, faerbe(k0, vBein, uHell.z), kF.b);`); };
   m.customProgramCacheKey = () => 'schueler'; return m;
 }
-const schattenStoff = bild => { const t = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); t.onBeforeCompile = s => { s.uniforms.uBild = { value: bild }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + KOPF_V).replace('#include <begin_vertex>', 'vec3 transformed = aLauf.w < .5 ? vec3(0., -90., 0.) : (koerper() * vec4(position, 1.)).xyz;'); }; t.customProgramCacheKey = () => 'schuelerSchatten'; return t; };
+export const schattenStoff = bild => { const t = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); t.onBeforeCompile = s => { s.uniforms.uBild = { value: bild }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + KOPF_V).replace('#include <begin_vertex>', 'vec3 transformed = aLauf.w < .5 ? vec3(0., -90., 0.) : (koerper() * vec4(position, 1.)).xyz;'); }; t.customProgramCacheKey = () => 'schuelerSchatten'; return t; };
 
 const netze = [], nahe = [], ferne = []; // je Gestalt ein feines Netz und eines für die Ferne
 function netz(geo, mat, bild) {
@@ -196,7 +196,7 @@ function vorruecken(p, dt) { const c = takte(p)[p.clip]; p.t += c.kreis ? dt * (
 function sehen(p, cam) { kugel.center.set(p.x, p.y + .85, p.z); if (!fr.intersectsSphere(kugel)) { /* der Schatten kann noch ins Bild fallen */ if (Math.hypot(p.x - cam.x, p.z - cam.z) > 5) return; } p.weit = Math.hypot(p.x - cam.x, p.z - cam.z); sichtbar.push(p); }
 function zeichne(p, schatten, fein) {
   let [a, b, m] = zeile(p); if (p.misch < 1) { b = m > .5 ? b : a; a = p.alt; m = p.misch * p.misch * (3 - 2 * p.misch); } M.compose(v1.set(p.x, p.y, p.z), q1.setFromAxisAngle(HOCH, p.yaw), sk.set(p.gr * p.br, p.gr, p.gr * p.br));
-  { const n = (fein && p.weit < 9 ? nahe : ferne)[p.ge], i = n.count++; if (i >= MAX) { n.count = MAX; return; } if (schatten) n.nah = n.count; n.setMatrixAt(i, M); const g = n.geometry.attributes; g.aLauf.setXYZW(i, a, b, m, p.sicht); g.aHaar.setXYZ(i, ...p.haar); g.aHaut.setXYZ(i, ...p.haut); g.aOben.setXYZ(i, ...p.oben); g.aBein.setXYZ(i, ...p.bein); }
+  { const n = (fein && p.weit < (G.state.opt.low ? 6.5 : 9) ? nahe : ferne)[p.ge], i = n.count++; if (i >= MAX) { n.count = MAX; return; } if (schatten) n.nah = n.count; n.setMatrixAt(i, M); const g = n.geometry.attributes; g.aLauf.setXYZW(i, a, b, m, p.sicht); g.aHaar.setXYZ(i, ...p.haar); g.aHaut.setXYZ(i, ...p.haut); g.aOben.setXYZ(i, ...p.oben); g.aBein.setXYZ(i, ...p.bein); }
 }
 // Wer herumsteht, macht einem Pferd Platz und kehrt danach zurück
 function weichen(p, dt) { if (p.art === 'bank' || p.art === 'zaun') return; p.hx ??= p.x; p.hz ??= p.z; const H = G.horse.pos, r = G.player.mode === 'ride' ? 2 : 1.5, dx = p.x - H.x, dz = p.z - H.z, d = Math.hypot(dx, dz); let bx = 0, bz = 0; if (d < r) { bx = dx / (d || 1); bz = dz / (d || 1); } else { const ex = p.hx - p.x, ez = p.hz - p.z, e = Math.hypot(ex, ez), hd = Math.hypot(p.hx - H.x, p.hz - H.z); if (e > .06 && hd > r + .3) { bx = ex / e; bz = ez / e; } } if (!bx && !bz) { p.v = 0; if (p.clip === 'geht') spiele(p, p.ruhe); p.yaw += angDiff(p.yaw, Math.atan2(p.mitte[0] - p.x, p.mitte[1] - p.z)) * Math.min(1, dt * 3); return; } const v = d < r ? 2.2 : 1.2; p.v = v; p.x += bx * v * dt; p.z += bz * v * dt; collide(p, .28); p.y = ground(p.x, p.z); if (p.clip !== 'geht') spiele(p, 'geht'); p.yaw += angDiff(p.yaw, Math.atan2(bx, bz)) * Math.min(1, dt * 8); }

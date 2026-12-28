@@ -1,6 +1,6 @@
 // Offline-Vorrat. Netz zuerst, immer mit Rückfrage beim Server (cache: 'no-cache'). Der Vorrat springt ein, wenn das Netz fehlt oder im Funkloch nicht antwortet.
 // Eine neue Version kommt beim nächsten Öffnen an. Beim Neuladen im selben Tab nimmt der Browser Dateien bis zu zehn Minuten aus seinem eigenen Speicher, ohne hier zu fragen: Tab schließen und neu öffnen hilft.
-const VORRAT = 'sternentau', MIT = ['musik/liste.json', ...'huf_gras huf_stein schnauben wiehern miau schnurren'.split(' ').map(n => `klang/${n}.mp3`), ...'merle pferd momo milo pferd_fern lemar jule adler fiete vicky quast berger runa momo_fern milo_fern schueler1 schueler2 schueler3 schueler4 schueler5'.split(' ').map(n => `modelle/${n}.glb`), 'modelle/schueler.bin'];
+const VORRAT = 'sternentau', MIT = ['musik/liste.json', ...'huf_gras huf_stein schnauben wiehern miau schnurren'.split(' ').map(n => `klang/${n}.mp3`), ...'merle pferd momo milo pferd_fern lemar jule adler fiete vicky quast berger runa momo_fern milo_fern schueler1 schueler2 schueler3 schueler4 schueler5 pferd_weit'.split(' ').map(n => `modelle/${n}.glb`), 'modelle/schueler.bin'];
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 const eigen = u => new URL(u, self.location).origin === self.location.origin;

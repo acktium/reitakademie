@@ -56,6 +56,7 @@ float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
   c = mix(c, lf * (.75 + .35 * smoothstep(0., 1., e.y)), auge * smoothstep(-.03, .06, naht) * smoothstep(.02, .1, lid)); c = mix(c, vec3(.03, .018, .012), innen * smoothstep(.13, .05, abs(naht)));
   if (uDreck > .002) { float n = n3(p * 9.) * .55 + n3(p * 24.) * .3 + n3(p * 60.) * .15, h = smoothstep(1.55, .15, p.y); float d = smoothstep(.0, .22, uDreck * (.62 + h * .75) + n * .62 - .70) * (1. - auge); c = mix(c, mix(vec3(.13, .07, .033), vec3(.27, .165, .085), n3(p * 14. + 3.)) * (.7 + .5 * z * .6), d * .92); c *= 1. - .18 * uDreck * (1. - auge); }
   diffuseColor.rgb = c; }`;
+export const FELL = { kopf: KOPF, farbe: FARBE }; // auch für die Weiden
 function fell(V, coat, fern) {
   const c = coat, u = { uMaske: { value: V.maske }, cFell: { value: C(c.body) }, cBauch: { value: C(c.belly) }, cBein: { value: C(c.leg) }, cSocke: { value: C(c.sock) }, cMaul: { value: C(c.muzzle) }, cLang: { value: C(c.mane) }, cLang2: { value: C(c.mane2) }, cStrich: { value: C(c.stripe || '#6b4a2c') }, uFalbe: { value: +(c.pat === 'falbe') }, uBlesse: { value: +!!c.blaze }, uSchecke: { value: +(c.pat === 'schecke') }, uDreck: { value: 0 }, uGlanz: { value: 0 }, uLid: { value: new THREE.Vector2() }, uAtem: { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ map: V.map, roughness: .7, metalness: 0 }); m.userData.u = u; m.customProgramCacheKey = () => 'pferdefell';

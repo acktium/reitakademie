@@ -10,6 +10,8 @@ export const P = { tree: [0, 0], school: [0, -34], dorm: [-31, -8], groom: [27, 
 export const ARENA = { x: 36, z: 38, w: 26, d: 18 };
 export const LIMIT = 166;
 // Die eingeritzten Sterne des Sternenritts (erster Pfosten am Steg, Eckpfosten der Koppel, alte Buche am Waldrand, Türrahmen der Mühle, flacher Stein): Mitte des Zeichens [x, z], Höhe über dem Boden, Blickrichtung (yaw) des Zeichens.
+// Weiden mit weiteren Pferden (js/weide.js): [Mitte x, z, Breite, Tiefe], n Pferde, Tränke [x, z, Drehung]
+export const WEIDEN = [{ platz: [69, -1, 24, 32], n: 10, trank: [58.6, 6, 0] }, { platz: [-13, 54, 15, 19], n: 6, trank: [-7, 50, 0] }, { platz: [-34, -33, 15, 15], n: 5, trank: [-34, -27, 1.571] }, { platz: [-67, 20, 23, 26], n: 8, trank: [-57, 14, 0] }];
 export const STARS = { pond: [-24.9, 31.1, 1.08, 2.2], paddock: [50.84, -41.88, .44, -.927], forest: [-5.56, -92.73, 1.5, -.505], mill: [-61.22, -29.83, 1.95, 1.107], stones: [-22, -141, .52, 0] };
 export const colliders = []; // {x0,x1,z0,z1,h} oder {x,z,r,h}
 export const trackR = a => 100 + 8 * Math.sin(3 * a) + 5 * Math.cos(2 * a);
@@ -287,14 +289,15 @@ export function buildWorld(scene, low = false) {
   const facing = (b, p, n, uv) => { const u = p[1].map((q, k) => q - p[0][k]), v = p[2].map((q, k) => q - p[0][k]), c = cross(u, v); if (c[0] * n[0] + c[1] * n[1] + c[2] * n[2] < 0) { p = [...p].reverse(); if (uv) uv = [...uv].reverse(); } b.quad(...p, n, uv); };
 
   // --- Zäune
-  next(); const fence = (x0, z0, x1, z1, c = '#fbf7ee') => {
-    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 2.6)), ry = Math.atan2(x1 - x0, z1 - z0); hb.color(c);
-    for (let k = 0; k <= n; k++) { const x = lerp(x0, x1, k / n), z = lerp(z0, z1, k / n), y = ground(x, z); hb.box(x, .58 + y, z, .14, 1.3, .14, ry); hb.add(new THREE.ConeGeometry(.12, .1, 4), x, y + 1.27, z, 0, ry + Math.PI / 4, 0); }
-    for (const y of [.42, .74, 1.06]) hb.rbox((x0 + x1) / 2, y + ground((x0 + x1) / 2, (z0 + z1) / 2), (z0 + z1) / 2, .06, .12, L, ry, 0, 0, .025);
+  next(); const fence = (x0, z0, x1, z1, c = '#fbf7ee', leicht) => { // leicht: Weidezaun ohne Rundungen und Spitzen
+    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / (leicht ? 3.4 : 2.6))), ry = Math.atan2(x1 - x0, z1 - z0); hb.color(c);
+    for (let k = 0; k <= n; k++) { const x = lerp(x0, x1, k / n), z = lerp(z0, z1, k / n), y = ground(x, z); hb.box(x, .58 + y, z, .14, 1.3, .14, ry); if (!leicht) hb.add(new THREE.ConeGeometry(.12, .1, 4), x, y + 1.27, z, 0, ry + Math.PI / 4, 0); }
+    for (const y of [.42, .74, 1.06]) if (leicht) hb.box((x0 + x1) / 2, y + ground((x0 + x1) / 2, (z0 + z1) / 2), (z0 + z1) / 2, .06, .12, L, ry); else hb.rbox((x0 + x1) / 2, y + ground((x0 + x1) / 2, (z0 + z1) / 2), (z0 + z1) / 2, .06, .12, L, ry, 0, 0, .025);
     colliders.push({ x0: Math.min(x0, x1) - .08, x1: Math.max(x0, x1) + .08, z0: Math.min(z0, z1) - .08, z1: Math.max(z0, z1) + .08, h: .85 });
   };
   const A = ARENA, ax0 = A.x - A.w, ax1 = A.x + A.w, az0 = A.z - A.d, az1 = A.z + A.d;
   fence(ax0, az0, 21.5, az0); fence(28.5, az0, ax1, az0); fence(ax1, az0, ax1, az1); fence(ax0, az1, ax1, az1); fence(ax0, az0, ax0, az1);
+  for (const { platz: [x, z, w, d], trank: [tx, tz, ry] } of WEIDEN) { const a = x - w / 2, b = x + w / 2, c = z - d / 2, e = z + d / 2; for (const f of [[a, c, b, c], [b, c, b, e], [a, e, b, e], [a, c, a, e]]) fence(...f, '#94704f', true); const y = ground(tx, tz); hb.color('#8d8f94').rbox(tx, y + .3, tz, .7, .5, 2.2, ry).color('#6fb3c4').box(tx, y + .5, tz, .48, .12, 1.95, ry); colliders.push({ x: tx, z: tz, r: .9, h: .85 }); }
   const pot = (x, z, c = '#ff8fab', y = ground(x, z)) => { hb.color('#b5653f').loft([[x, y, z, .2, .2], [x, y + .34, z, .3, .3], [x, y + .4, z, .31, .31]], 9, 1); for (let k = 0; k < 7; k++) { const a = k * 2.4; card(gr, [x + Math.cos(a) * .14, y + .5 + (k % 3) * .08, z + Math.sin(a) * .14], nrm(Math.cos(a), .8, Math.sin(a)), k, .25, .23, [0, 1, 0], k % 2 ? mixC(c, '#fff', k * .05) : '#5d9a45', k % 2 ? BLOOM : LEAF); } };
   for (const x of [21.5, 28.5]) { hb.color('#fbf7ee').rbox(x, .85, az0, .34, 1.7, .34).color('#c8475d').rbox(x, 1.74, az0, .42, .1, .42).color('#f0c65a').bead(x, 1.93, az0, .15, .15, .15, 1); pot(x + (x < 25 ? -.75 : .75), az0 - .7); }
   { const q = P.paddock; for (const f of [[-9, -8, 9, -8], [9, -8, 9, 8], [-9, 8, 9, 8], [-9, -8, -9, 8]]) fence(q[0] + f[0], q[1] + f[1], q[0] + f[2], q[1] + f[3], '#94704f'); hb.color('#7d5b3f').rbox(51, .74, -42, .38, 1.52, .38, STARS.paddock[3], 0, 0, .06).color('#8d8f94').rbox(56, .3, -27.2, 2.2, .5, .7).color('#6fb3c4').box(56, .5, -27.2, 1.95, .12, .48); }
