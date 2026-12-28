@@ -5,7 +5,7 @@
 #   schreibt modelle/<name>.glb mit den Netzen koerper und koerper_fern (gleiches Skelett)
 # Achsen in der JSON wie im Spiel: x = linke Seite der Figur, y = hoch, z = vorn; Meter. In Blender: (x, -z, y).
 #
-# Wahlweise in der JSON: dreiecke, fern (Ziele; Gesicht und Hände bleiben fein), kragen_schraeg [vorn, hinten], am_kopf / am_rumpf (Kästen |x0| |x1| y0 y1 z0 z1
+# Wahlweise in der JSON: vor (Meter), schlicht (Mitschüler: kein Relief, sehr leichte ferne Fassung), dreiecke, fern (Ziele; Gesicht und Hände bleiben fein), kragen_schraeg [vorn, hinten], am_kopf / am_rumpf (Kästen |x0| |x1| y0 y1 z0 z1
 #   in Tausendsteln, y von der Mitte), haarfall [unten, oben, Kopfanteil unten] für offenes Haar, haenger (Zöpfe: oben Kopf, unten Brust;
 #   mit knochen [Stellen auf der Linie] bekommt jede Seite eigene Gelenke zl1.. und zr1.., haarknochen: dasselbe für offenes Haar als eine Kette zh1..).
 #
@@ -23,11 +23,11 @@ zuB = lambda p: Vector((p[0], -p[2], p[1]))
 def weich(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 # --- Laden und Ausrichten
-def laden(name, groesse):
+def laden(name, groesse, vor=0): # vor: um so viel nach vorn rücken (wenn Haare die Mitte verschieben)
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=os.path.join(WURZEL, '.lokal', 'modelle', name + '_roh.glb'))
     o = [x for x in bpy.data.objects if x.type == 'MESH'][0]; o.name = o.data.name = 'koerper'; me = o.data
     me.transform(Matrix.Rotation(-math.pi / 2, 4, 'Z') @ o.matrix_world); o.matrix_world = Matrix()
-    co = orte(me); lo, hi = co.min(0), co.max(0); s = groesse / (hi[1] - lo[1]); me.transform(Matrix.Scale(s, 4) @ Matrix.Translation((-(lo[0] + hi[0]) / 2, 0, -lo[1])))
+    co = orte(me); lo, hi = co.min(0), co.max(0); s = groesse / (hi[1] - lo[1]); me.transform(Matrix.Translation((0, -vor, 0)) @ Matrix.Scale(s, 4) @ Matrix.Translation((-(lo[0] + hi[0]) / 2, 0, -lo[1])))
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(me); bm.free()
     if me.has_custom_normals: bpy.context.view_layer.objects.active = o; bpy.ops.mesh.customdata_custom_splitnormals_clear()
     me.shade_smooth(); return o
@@ -38,8 +38,10 @@ def bild(o, art): # Farb- oder Normalenbild des ersten Materials
         if n.type == 'TEX_IMAGE' and n.image and (n.image.colorspace_settings.name == 'sRGB') == (art == 'farbe') and (art == 'farbe' or 'ormal' in n.image.name): return n.image
 def pixel(b): a = np.empty(b.size[0] * b.size[1] * 4, np.float32); b.pixels.foreach_get(a); return a.reshape(b.size[1], b.size[0], 4)[:, :, :3]
 
-def ausduennen(o, ziel, H): # auf eine Dreieckszahl bringen; Gesicht und Hände zuletzt
+def ausduennen(o, ziel, H, kopf=0): # kopf: Schutz für den ganzen Kopf samt Hals (0 bis 1)
+    # auf eine Dreieckszahl bringen; Gesicht und Hände zuletzt
     P = orte(o.data) / H * 1000; X, Y, Z = np.abs(P[:, 0]), P[:, 1] - 500, P[:, 2]; schutz = np.maximum(weich(30, 45, Z) * weich(300, 312, Y) * weich(75, 60, X), .8 * weich(265, 285, X))
+    if kopf: schutz = np.maximum(schutz, kopf * weich(270, 300, Y) * weich(130, 100, X))
     me = o.data; bm = bmesh.new(); bm.from_mesh(me); uv = bm.loops.layers.uv[0]; bm.verts.ensure_lookup_table() # Texturnähte bleiben stehen, sonst verschmiert die Farbe
     for e in bm.edges:
         if len(e.link_loops) == 2 and any((a[uv].uv - b[uv].uv).length > 1e-4 for a, b in zip([e.link_loops[0], e.link_loops[0].link_loop_next], [e.link_loops[1].link_loop_next, e.link_loops[1]])): schutz[[v.index for v in e.verts]] = 1
@@ -304,17 +306,26 @@ def ausgeben(name, r, knapp=False):
 
 def main():
     a = sys.argv[sys.argv.index('--') + 1:]; name = a[0]; datei = os.path.join(ORT, 'masse_%s.json' % name); masse = json.load(open(datei, encoding='utf8')) if os.path.exists(datei) else {}
-    H = masse.get('groesse', 1.7); o = laden(name, H)
+    H = masse.get('groesse', 1.7); o = laden(name, H, masse.get('vor', 0))
     if 'gelenke' not in masse or 'vorschlag' in a:
         v = vorschlag(orte(o.data), np.array([e.vertices[:] for e in o.data.edges]), H); masse = { **v, **{ k: x for k, x in masse.items() if 'vorschlag' not in a or k == 'zopf' } }; print('VORSCHLAG', json.dumps(v))
         if 'vorschlag' not in a: json.dump(masse, open(datei, 'w', encoding='utf8'), indent=1)
         else: return
-    if 'dreiecke' in masse: ausduennen(o, masse['dreiecke'], H)
+    fein = o.data.copy() if masse.get('schlicht') else None
+    if 'dreiecke' in masse: ausduennen(o, masse['dreiecke'], H, masse.get('kopfschutz', 0))
     B = knochenliste(masse['gelenke'], masse); zt, quelle = zopf_loesen(o, masse) if 'zopf' in masse else (None, None); r = skelett(B); gewichte(o, r, B, masse, zt, quelle)
     try: from gesicht import gesicht
     except ImportError: gesicht = None
     vorher = pixel(bild(o, 'farbe'))
     if gesicht: gesicht(o, masse)
     if 'zopf' in masse and 'norm' not in masse['gesicht']: nur_haut(o, vorher)
-    matt(o); fern(o, masse.get('fern', 4000)); ausgeben(name, r, 'dreiecke' in masse)
+    matt(o)
+    if fein: # weiche Schattierung vom feinen Netz übernehmen, sonst sieht man die Kanten
+        f = bpy.data.objects.new('fein', fein); bpy.context.scene.collection.objects.link(f); d = o.modifiers.new('n', 'DATA_TRANSFER'); d.object = f; d.use_loop_data = True; d.data_types_loops = {'CUSTOM_NORMAL'}; d.loop_mapping = 'POLYINTERP_NEAREST'
+        bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_move_to_index(modifier='n', index=0); bpy.ops.object.modifier_apply(modifier='n'); bpy.data.objects.remove(f)
+    if masse.get('schlicht'): # Mitschüler: ohne Relief
+        t = o.data.materials[0].node_tree
+        for n in [n for n in t.nodes if n.type == 'NORMAL_MAP' or n.type == 'TEX_IMAGE' and n.image == bild(o, 'normal')]: t.nodes.remove(n)
+    fern(o, masse.get('fern', 1500 if masse.get('schlicht') else 4000))
+    ausgeben(name, r, 'dreiecke' in masse)
 main()

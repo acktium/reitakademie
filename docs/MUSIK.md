@@ -6,8 +6,8 @@
 |---|---|---|---|
 | `titel` | Golden Hour in the Woods | für dieses Spiel mit Suno erzeugt | – |
 | `morgen` | Morning Sky | Centurion_of_war | /content/morning-sky |
-| `tag` | Sunny Side Up (updated version) | Pro Sensory | /content/sunny-side-up-updated-version |
-| `abend` | Etirwer | Kistol | /content/etirwer |
+| `tag` | Etirwer (Looped), Konzertgitarre | Kistol | /content/etirwer |
+| `abend` | Sunset Plains (gekürzt) | Yoiyami | /content/sunset-plains |
 | `liebe` | Starfield Romance | Yoiyami | /node/182246 |
 | `nacht` | Lonely Night | Centurion_of_war | /content/lonely-night |
 | `spannung` | Tension (It's time for adventure vol. 2) | Komiku / Loyalty Freak Music | /content/tension |

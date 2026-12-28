@@ -8,6 +8,9 @@ Ziel: Merle, Lemar, Momo, Milo und Sólfaxi sehen aus wie ihre Vorlagen (warmer 
 3. `js/figuren.js` lädt (`laden`, `kopie`). Ein Modul je Figur baut daraus das Objekt mit derselben Schnittstelle wie bisher `makeHuman` / `makeHorse` / `makeCat` in `js/models.js`.
 4. Prüfen mit `tests/figur.mjs` (Raster vieler Haltungen in einem Bild, Licht wie im Spiel).
 
+## Mitschüler
+`werkzeuge/masse_schueler<n>.json` mit `schlicht`: kein Gesicht, kein Relief, 5.600 und 1.500 Dreiecke. Gezeichnet werden sie nicht über `figuren.kopie`, sondern gesammelt in `js/schueler.js` (ein Aufruf je Gestalt, Bewegung aus einem Bild auf der Grafikkarte).
+
 ## Vertrag
 - Schnittstelle, Haltungen, Stimmungen, Maße (Sattelhöhe, Sitz, Hände, Füße, `root.userData`, `s0`) bleiben wie in `js/models.js`. Alles, was `js/main.js`, `js/mini.js`, `js/kapitel*.js` benutzen, muss gehen.
 - Skelett Mensch, Knochennamen wie `bones` in `makeHuman`: hips, chest, neck, head, aL/aR (Oberarm), fL/fR (Unterarm), hL/hR (Hand), gL/gR (Finger), g2L/g2R (vordere Fingerglieder), zgL/zgR und zg2L/zg2R (Zeigefinger, ohne eigenen Wert wie die übrigen Finger), tL/tR (Oberschenkel), sL/sR (Unterschenkel), fuL/fuR (Fuß), dazu Zopf z1..z4 und was das Gesicht braucht. L ist die linke Seite der Figur (+x).

@@ -1,0 +1,6 @@
+// Spielt alle Bewegungen der Mitschüler einmal vor und schreibt modelle/schueler.bin (Aufbau: js/schueler.js, packe).
+// PW=<…/playwright-core/index.mjs> node werkzeuge/bewegungen.mjs     Nach Änderungen an SPIEL, js/mensch.js oder modelle/schueler*.glb.
+import fs from 'node:fs'; import zlib from 'node:zlib'; import { open } from '../tests/lib.mjs';
+const g = await open({ warten: false }), p = g.page; await p.addInitScript(() => { window.OHNE_VORAB = true; }); await p.goto(g.url + '?test'); await p.waitForFunction(() => window.G?.testReady, null, { timeout: 120000 });
+const b = await p.evaluate(async () => { const { packe } = await import('./js/schueler.js'), a = packe(G.schueler._pruef.GESTALT.map(g => ({ name: g.name, takt: g.takt, d: g.bild.image.data, n: g.bild.image.width / 3, zeilen: g.bild.image.height }))); let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(s); });
+const roh = Buffer.from(b, 'base64'), z = zlib.gzipSync(roh, { level: 9 }); fs.writeFileSync(new URL('../modelle/schueler.bin', import.meta.url), z); console.log('FERTIG', roh.length >> 10, 'KB, gepackt', z.length >> 10, 'KB', g.errors.filter(e => !/404/.test(e)).join(' ')); await g.close();

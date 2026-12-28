@@ -10,6 +10,7 @@ import { el, ui } from './ui.js';
 import { audio } from './audio.js';
 import { CAST } from './cast.js';
 import { story, S, SPOTS } from './story.js';
+import * as schueler from './schueler.js';
 
 const PI = Math.PI, zuf = (a, b) => a + Math.random() * (b - a), eins = l => l[Math.random() * l.length | 0], weg = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), f = k => G.state.flags[k], V = () => new THREE.Vector3(), v1 = V(), v2 = V();
 const dieb = () => G.horse.model;
@@ -71,15 +72,17 @@ const RUFE = {
 // --- Sprechblase über dem Kopf: hält nichts an, weicht Karten und Texten aus und ist weg, sobald die Geschichte spricht
 let blase = null, folge = [], ruheT = 6; const gesagt = new Set();
 const stil = document.createElement('style'); stil.textContent = '.ruf{left:0;top:0;max-width:min(210px,56vw);width:max-content;padding:6px 13px 8px;border-radius:15px;background:rgba(255,248,234,.96);color:#2a2340;font:17px/1.22 var(--title);text-align:center;text-wrap:balance;box-shadow:0 3px 12px rgba(42,35,64,.32);pointer-events:none;opacity:0;transition:opacity .2s;will-change:transform}.ruf.da{opacity:1}.ruf::after{content:"";position:absolute;left:calc(50% + var(--x,0px));bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:rgba(255,248,234,.96);border-bottom:0}.ruf.tier{font-style:italic;background:rgba(255,240,206,.96)}.ruf.tier::after{border-top-color:rgba(255,240,206,.96)}'; document.head.append(stil);
+let schuelerin = null; // wer von den Mitschülern gerade ruft
 const kopf = (id, o) => { // Punkt über dem Kopf
+  if (id === 'schueler') { const p = schuelerin; return o.set(p.x, p.y + (p.clip === 'boden' ? 1.15 : /sitzt|erz/.test(p.clip) ? 1.5 : 1.86) * p.gr, p.z); }
   if (id === 'merle') { const p = G.player; return o.set(p.pos.x, p.pos.y + (p.mode === 'ride' ? 2.75 : 1.98) - (p.pose === 'crouch' ? .5 : 0), p.pos.z); }
   if (id === 'solfaxi') { dieb().head.getWorldPosition(o); o.y += .42; return o; } const c = G.cats.find(c => c.kind === id); if (c) { o.copy(c.model.root.position); o.y += .55; return o; }
   const n = G.npcs[id]; return n ? o.set(n.pos.x, n.pos.y + (n.mount ? 2.75 : n.model.s0 * 1.72 + .3) - (n.pose === 'crouch' ? .55 : n.pose === 'sit' ? .4 : 0), n.pos.z) : null; };
-const dabei = id => id === 'merle' || id === 'solfaxi' || G.cats.some(c => c.kind === id && c.here && c.model.root.visible) || !!G.npcs[id]?.here;
+const dabei = id => id === 'schueler' ? !!schuelerin && schueler.lebt(schuelerin) : id === 'merle' || id === 'solfaxi' || G.cats.some(c => c.kind === id && c.here && c.model.root.visible) || !!G.npcs[id]?.here;
 function sprich(zeilen, vorrang = 0) { if ((blase || folge.length) && !vorrang) return false; folge = [].concat(zeilen).map(z => { const k = z.indexOf(':'); return [z.slice(0, k), z.slice(k + 1)]; }); if (vorrang && blase) blaseWeg(); return true; }
 function blaseWeg() { blase?.e.remove(); blase = null; } const verstumme = () => { blaseWeg(); folge = []; };
 let sperr = [], sperrT = 0; function blasen(dt) {
-  if (!blase && folge.length && (blasen.pause = (blasen.pause || 0) - dt) <= 0) { const [id, t] = folge.shift(); if (dabei(id)) { const e = el('div', 'ruf' + (CAST[id]?.look ? '' : ' tier'), t, ui.root); e.setAttribute('aria-hidden', 'true'); blase = { e, id, t: 0, d: 1.5 + t.length * .062, b: e.offsetWidth, h: e.offsetHeight }; if (id !== 'merle' && CAST[id]?.look) audio.play('blip', CAST[id].pitch); } else folge = []; }
+  if (!blase && folge.length && (blasen.pause = (blasen.pause || 0) - dt) <= 0) { const [id, t] = folge.shift(); if (dabei(id)) { const e = el('div', 'ruf' + (CAST[id]?.look || id === 'schueler' ? '' : ' tier'), t, ui.root); e.setAttribute('aria-hidden', 'true'); blase = { e, id, t: 0, d: 1.5 + t.length * .062, b: e.offsetWidth, h: e.offsetHeight }; if (id !== 'merle' && CAST[id]?.look) audio.play('blip', CAST[id].pitch); if (id === 'schueler') audio.play('blip', schuelerin.junge ? .95 : 1.35); } else folge = []; }
   if (!blase) return; const b = blase; if ((b.t += dt) > b.d || !dabei(b.id)) { blaseWeg(); blasen.pause = .35; if (!folge.length) ruheT = zuf(13, 24); return; }
   if ((sperrT -= dt) < 0) { sperrT = .3; sperr = [...ui.root.querySelectorAll('.goal:not(.hide),.top:not(.hide),.map:not(.hide),.care:not(.hide),.acts button,.toast p,.hint,.ride:not(.hide)')].map(e => e.getBoundingClientRect()).filter(r => r.width); }
   const p = kopf(b.id, v1), d = p.distanceTo(G.camera.position); p.project(G.camera); const W = innerWidth, x0 = (p.x + 1) / 2 * W, y0 = (1 - p.y) / 2 * innerHeight - 9, x = clamp(x0, b.b / 2 + 8, W - b.b / 2 - 8), L = x - b.b / 2, O = y0 - b.h; let ok = p.z < 1 && Math.abs(x0 - x) < b.b / 2 - 12 && O > 4 && y0 < innerHeight - 40 && d < 17;
@@ -155,6 +158,17 @@ function paarStellen(id, darf) {
   const yaw = Math.atan2(bx - x, bz - z), stelle = (n, w, gast) => { beginne(n, { n: 'paar', wo: [w], pose: 'stand', sek: [70, 70], ding: n.id === 'jule' && p.b !== 'fiete' ? 'kuchen' : null }, gast); if (n.leben.ding) n.pose = 'phone'; n.leben.paar = p; }; stelle(A, [x, z, yaw], true); if (B.here) stelle(B, [bx, bz, yaw + PI], false); else stelle(B, [bx, bz, yaw + PI], true); return true;
 }
 function paar(n, dt, d, still) { const L = n.leben, p = L.paar; if (n.id === p.a && !erzaehlt.has(p) && !still && d < 9.5 && !G.busy && !G.mini && sieht(n.pos.x, n.pos.z) && G.npcs[p.b]?.leben?.paar === p && sprich(p.t)) erzaehlt.add(p); if (n.id === p.a && erzaehlt.has(p) && !folge.length && !blase && !L.lacht) { L.lacht = true; for (const id of [p.a, p.b]) if (CAST[id].look && id !== 'vicky' && !G.npcs[id].leben?.ding) { const q = G.npcs[id]; q.pose = 'lachen'; q.lachT = 3.2; } } if ((L.t -= dt) < 0 || (erzaehlt.has(p) && L.t > 25 && !folge.length)) { if (L.t < 0) { if (L.gast) L.zu = true; else heim(n); L.paar = L.gast ? p : null; L.t = 5; } else L.t = 25; } }
+
+// --- Die Mitschüler reden über Merle: [von Kapitel, bis Kapitel, Zeile, Bedingung]
+const HOF = [
+  [1, 1, 'Ist das die Neue?'], [1, 1, 'Die mit dem Stipendium. Pssst, sie guckt.'], [1, 1, 'Hat der Koffer gerade miaut?', c => c.vorKatzen], [1, 1, 'Zimmer im Dachboden? Da spukt’s. Oder es ist Jule.'], [1, 2, 'Der Isländer? Der steht. Das ist sein Hobby.', c => c.reitet], [1, 2, 'Hallo! Mensa ist links. Immer dem Stöhnen nach.'],
+  [2, 2, 'Fünf Sprünge! Mit SÓLFAXI!'], [2, 3, 'Der hat mal meine Mathehausi gefressen. Beste Note des Jahres.', c => c.reit], [2, 3, 'Vicky hat geklatscht. Zweimal. Ich hab’s gesehen.'], [2, 4, 'Schreibst du mit in Pferdekunde? Ich zeichne nur.'], [2, 6, 'Hi Merle!'], [2, 6, 'Oh, die Hofkatzen.', c => c.kater], [2, 6, 'Die Schwarze hat meinen Schuh. Schon den zweiten.', c => c.kater],
+  [3, 4, 'Bei Quast hab ich heute was gelernt. Aus Versehen.'], [3, 6, 'Darf ich ihn mal streicheln? Von hier aus?', c => c.reit], [3, 5, 'Jule sagt, es gibt Kuchen. Jule sagt nicht, was drin ist.'], [4, 4, 'Golfplatz? Und wo sollen wir dann hin?', c => c.golf], [4, 5, 'Meine Eltern wollen mich schon ummelden. Ich will nicht.', c => c.golf], [5, 6, 'Wenn einer das Gut rettet, dann der Sture da.', c => c.golf && c.reit], [4, 6, 'Im Schritt, sagt Adler! Schade eigentlich.', c => c.schnell], [2, 6, 'Rennst du? Ist die Mensa schon auf?', c => c.lauf],
+  [5, 6, 'Du siehst müde aus. Gute Nacht gehabt?'], [6, 6, 'Du reitest heute, oder? Wir schreien für dich!'], [6, 6, 'Ich hab ein Schild gemalt. Es steht „MERL“ drauf. Der Platz war alle.'], [6, 6, 'Morgen, Merle! Morgen, Sólfaxi!', c => c.reit],
+  [1, 6, ['schueler:Wer hat eigentlich dem Pferd die Tür beigebracht?']], [1, 6, 'Noch zehn Minuten. Sag ich seit zehn Minuten.'], [2, 6, 'Zweiundvierzig Pferde, und meins heißt Günther.'], [1, 6, 'Nein, DU fragst sie.'],
+];
+let hofT = 7; function hofrufe(dt) { if (blase || folge.length || (hofT -= dt) > 0) return; hofT = 1.2; if (STILL.has(schrittId()) || G.state.phase === 3) return; const pl = G.player, z = story.target(); if (z && weg(z, pl.pos) < 4) return; const p = schueler.rufer(1.6, 7); if (!p) return; const ch = G.state.ch + 1, c = { vorKatzen: ch === 1 && f('katzen') === false && G.state.step > 0, reitet: !!f('kannReiten') || G.state.step > 3, reit: pl.mode === 'ride' || !!f('kannReiten') && weg(G.horse.pos, pl.pos) < 4, kater: f('katzen') !== false && G.cats.some(k => k.here && weg(k.pos, p) < 5), golf: ch > 4 || ch === 4 && G.state.step > 6, schnell: pl.mode === 'ride' && pl.speed > 6, lauf: pl.mode !== 'ride' && pl.speed > 4.6 };
+  const l = HOF.filter(([a, b, t, w]) => ch >= a && ch <= b && !gesagt.has('hof' + t) && (!w || w(c))); if (!l.length) return; const t = eins(l)[2]; gesagt.add('hof' + t); schuelerin = p; if (sprich('schueler:' + [].concat(t)[0].replace('schueler:', ''))) hofT = zuf(12, 22); }
 
 // --- Zurufe im Vorbeigehen
 const HORCH = 8.5;
@@ -252,7 +266,7 @@ export const leben = {
   an: true, nach, beginne, falterBald() { falterFrei = 0; }, katze, katzenPlatz, streicheln, hoer, sprich, da, IDEEN, AKT, PAARE, RUFE, RUHE: () => { ruheT = 0; }, get beute() { return beute; }, get blase() { return blase; }, klaue, falter, koffer, STILL, WER,
   update(dt) {
     if (G.auto || !this.an) { if (da().length || beute || blase || falter.visible) this.raeumen(); return; } if (G.titleOn) return; for (const n of Object.values(G.npcs)) { if (n.winkT > 0 && (n.winkT -= dt) <= 0) { n.winkT = 0; if (n.pose === 'wave') n.pose = 'stand'; } if (n.lachT > 0 && (n.lachT -= dt) <= 0) { n.lachT = 0; if (n.pose === 'lachen') n.pose = 'stand'; } }
-    koffer.visible = f('katzen') === true && (G.state.ch > 0 || G.state.step > 2); schritte(dt); figuren(dt); pferd(dt); falterFlug(dt); if (G.busy || G.menuOpen || G.mini) { if (blase || folge.length) verstumme(); ruheT = Math.max(ruheT, 4); } else { rufen(dt); }
+    koffer.visible = f('katzen') === true && (G.state.ch > 0 || G.state.step > 2); schritte(dt); figuren(dt); pferd(dt); falterFlug(dt); if (G.busy || G.menuOpen || G.mini) { if (blase || folge.length) verstumme(); ruheT = Math.max(ruheT, 4); } else { rufen(dt); hofrufe(dt); }
   },
   blasen(dt) { if (blase || folge.length) blasen(dt); },
   raeumen() { for (const n of da()) los(n, true); G.cats.forEach(c => genug(c, true)); verstumme(); beuteWeg(); falter.visible = false; },
@@ -262,7 +276,7 @@ export const leben = {
     verstumme(); for (const n of Object.values(G.npcs)) n.lachT = 0; for (const n of Object.values(G.npcs)) if (n.winkT > 0) { n.winkT = 0; if (n.pose === 'wave') n.pose = 'stand'; } const t = String(s.run), alle = /ALLE|partner|trainer|wer\(|Object\.(values|keys)/.test(t), z = story.target(); for (const n of da()) { const nah = weg(n.pos, G.player.pos) < 7 || z && weg(n.pos, z) < 7; if (alle || nah || new RegExp(`\\b${n.id}\\b`).test(t)) los(n, true); else if (n.leben.gast) n.leben.zu = true; else heim(n); }
     G.cats.forEach((c, i) => { const e = c.eigen; genug(c, true); if (e && weg(c.pos, G.player.pos) > 5) c.snap(i); }); if (beute?.maul && (s.at === 'horse' || /horse|solfaxi|Sólfaxi/.test(t))) beuteWeg(); if (falter.visible) falter.weg = true; stoss = 0; },
   init() {
-    G.scene.add(koffer, falter); koffer.position.y = ground(koffer.position.x, koffer.position.z);
+    schueler.haken.still = () => STILL.has(schrittId()); schueler.haken.ziel = () => story.target(); schueler.haken.anlass = () => { const id = schrittId(); return id === '5:dose_alle' && G.state.phase === 1 ? 'brett' : id === '6:fuenf' ? 'runde' : ['6:fest', '6:vickyende', '6:tanz'].includes(id) ? 'fest' : null; }; G.scene.add(koffer, falter); koffer.position.y = ground(koffer.position.x, koffer.position.z);
     // Die Geschichte greift zu: Ihre Helfer lösen eine Figur zuerst aus dem Hofleben. So muss kein Kapitel davon wissen.
     const vorher = (o, k, fn) => { const alt = o[k]; o[k] = function (...a) { fn(...a); return alt.apply(this, a); }; }, nimm = (zurueck, geliehen) => id => { const n = G.npcs[id]; if (n?.leben) los(n, zurueck, geliehen); }; let plausch = false;
     vorher(S, 'place', nimm(false, true)); vorher(story, 'arrange', () => { for (const n of Object.values(G.npcs)) n.geist = null; }); vorher(S, 'hide', nimm(false)); vorher(S, 'walk', nimm(true)); vorher(S, 'follow', nimm(true)); vorher(S, 'say', id => { if (!plausch) nimm(true)(id); });
